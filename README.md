@@ -307,4 +307,205 @@ flowchart TD
 
 | Component | Configuration |
 |---|---|
-| API container | `cloud
+| API container | `cloud-platform-api` |
+| API host port | `8000` |
+| Database container | `cloud-platform-db` |
+| Database host port | `5434` |
+| Database internal port | `5432` |
+| Database name | `stripe_billing_docker` |
+| Persistent volume | `postgres_data` |
+
+The API container connects to PostgreSQL using the Docker Compose service hostname `db` and internal port `5432`.
+
+### 7. Database Migration Management
+
+Alembic manages database schema changes using version-controlled migration files.
+
+The initial migration has been generated from the SQLAlchemy models for the `payments` and `webhook_events` tables.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryTextColor":"#1E293B","lineColor":"#64748B","fontFamily":"Arial"}}}%%
+flowchart TD
+    MODELS["SQLAlchemy Models"]
+
+    MODELS --> PAYMENT["Payment Model"]
+    MODELS --> WEBHOOK["WebhookEvent Model"]
+
+    PAYMENT --> META["Base Metadata"]
+    WEBHOOK --> META
+
+    META --> ALEMBIC["Alembic Autogenerate"]
+
+    EMPTY[("Empty Migration Test Database")] --> COMPARE["Compare Database Schema"]
+    ALEMBIC --> COMPARE
+
+    COMPARE --> MIGRATION["Generate Migration Python File"]
+    MIGRATION --> UPGRADE["alembic upgrade head"]
+    UPGRADE --> TABLES[("Payments + Webhook Events Tables")]
+
+    classDef models fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef migration fill:#FFEDD5,stroke:#EA580C,color:#7C2D12,stroke-width:2px
+    classDef database fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:2px
+
+    class MODELS,PAYMENT,WEBHOOK,META models
+    class ALEMBIC,COMPARE,MIGRATION,UPGRADE migration
+    class EMPTY,TABLES database
+```
+
+**Migration workflow:**
+
+1. Define database models using SQLAlchemy.
+2. Register models with the declarative metadata.
+3. Generate migration scripts using Alembic autogenerate.
+4. Review migration scripts before execution.
+5. Apply migrations using `alembic upgrade head`.
+
+The initial migration has been generated and is awaiting validation against the temporary migration test database.
+
+### 8. Complete Platform Architecture
+
+The following diagram provides a conceptual overview of the application, database, payment processing, CI/CD, container infrastructure, and database migration management.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryTextColor":"#1E293B","lineColor":"#64748B","fontFamily":"Arial"}}}%%
+flowchart TB
+    CLIENT["API Client"]
+    STRIPE["Stripe Platform"]
+    GH["GitHub Repository"]
+
+    subgraph APPLICATION["Application Layer"]
+        API["FastAPI"]
+        WS["Webhook Service"]
+        PH["Payment Handler"]
+        REPO["Repositories"]
+    end
+
+    subgraph DATABASE["Data Layer"]
+        ORM["SQLAlchemy"]
+        PG[("PostgreSQL")]
+    end
+
+    subgraph DEVOPS["Quality and Delivery"]
+        TEST["Pytest"]
+        GHA["GitHub Actions"]
+        JENKINS["Jenkins"]
+    end
+
+    subgraph MIGRATIONS["Database Versioning"]
+        MODELS["SQLAlchemy Models"]
+        ALEMBIC["Alembic"]
+        VERSION["Migration Files"]
+    end
+
+    subgraph INFRASTRUCTURE["Container Infrastructure"]
+        DOCKER["Dockerfile"]
+        COMPOSE["Docker Compose"]
+        API_C["API Container"]
+        DB_C["PostgreSQL Container"]
+    end
+
+    CLIENT --> API
+    STRIPE --> API
+
+    API --> WS
+    WS --> PH
+    PH --> REPO
+    REPO --> ORM
+    ORM --> PG
+
+    GH --> TEST
+    GH --> GHA
+    GH --> JENKINS
+
+    TEST --> GHA
+    TEST --> JENKINS
+
+    MODELS --> ALEMBIC
+    ALEMBIC --> VERSION
+
+    DOCKER --> COMPOSE
+    COMPOSE --> API_C
+    COMPOSE --> DB_C
+    API_C --> DB_C
+
+    classDef application fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef payment fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:2px
+    classDef database fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:2px
+    classDef devops fill:#FFEDD5,stroke:#EA580C,color:#7C2D12,stroke-width:2px
+    classDef infrastructure fill:#CCFBF1,stroke:#0D9488,color:#134E4A,stroke-width:2px
+    classDef support fill:#F1F5F9,stroke:#64748B,color:#334155
+
+    class CLIENT,API,WS,REPO,ORM application
+    class STRIPE,PH payment
+    class PG database
+    class GH,TEST,GHA,JENKINS devops
+    class DOCKER,COMPOSE,API_C,DB_C infrastructure
+    class MODELS,ALEMBIC,VERSION support
+
+    style APPLICATION fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+    style DATABASE fill:#F0FDF4,stroke:#16A34A,stroke-width:2px,color:#14532D
+    style DEVOPS fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12
+    style MIGRATIONS fill:#F1F5F9,stroke:#64748B,stroke-width:2px,color:#334155
+    style INFRASTRUCTURE fill:#F0FDFA,stroke:#0D9488,stroke-width:2px,color:#134E4A
+```
+
+---
+
+## Development Roadmap
+
+### Completed
+
+- [x] FastAPI application development
+- [x] Stripe webhook integration
+- [x] PostgreSQL persistence
+- [x] Webhook signature verification
+- [x] Webhook event idempotency
+- [x] Payment repository and handler
+- [x] Automated testing with Pytest
+- [x] GitHub Actions CI
+- [x] Jenkins CI pipeline
+- [x] Docker containerization
+- [x] Docker Compose PostgreSQL integration
+- [x] Initial Alembic migration generated
+- [x] Architecture documentation and diagrams
+
+### In Progress
+
+- [ ] Validate Alembic migration against temporary database
+- [ ] Register existing Docker database with Alembic
+- [ ] Integrate Alembic migrations into application startup
+
+### Planned
+
+- [ ] Publish Docker image to GitHub Container Registry
+- [ ] Deploy application to AWS
+- [ ] Provision AWS infrastructure using Terraform
+- [ ] Deploy workloads to AWS EKS
+- [ ] Implement Kubernetes Helm charts
+- [ ] Add Prometheus and Grafana monitoring
+- [ ] Implement CloudWatch logging and alerting
+- [ ] Improve cloud security and infrastructure automation
+- [ ] Extend the platform to Azure
+
+---
+
+## Learning Approach
+
+Each development phase includes:
+
+- Architecture and design explanations.
+- Hands-on implementation.
+- Automated testing.
+- Troubleshooting exercises.
+- Infrastructure and deployment practices.
+- Technical interview preparation.
+
+---
+
+## Project Status
+
+The platform currently has a working local FastAPI application, Stripe webhook processing, PostgreSQL persistence, automated CI pipelines, and Docker Compose containerization.
+
+Alembic has been initialized and the first database migration generated. The next step is to validate the migration against the temporary database before registering the existing application database.
+
+The longer-term goal is to evolve this project into a production-oriented cloud-native platform deployed on AWS using Terraform, Docker, Kubernetes, and automated CI/CD.
