@@ -65,7 +65,7 @@ This project demonstrates the development of a cloud-native payment processing p
 The initial application provides REST API endpoints and a Stripe webhook endpoint.
 
 ```mermaid
-flowchart TD
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     U[Client / User] --> API[FastAPI Application]
     API --> HEALTH[Health Endpoint]
     API --> ITEMS[Items CRUD API]
@@ -80,7 +80,7 @@ flowchart TD
 SQLAlchemy provides the ORM layer between the Python application and PostgreSQL.
 
 ```mermaid
-flowchart TD
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     API[FastAPI] --> SERVICE[Service Layer]
     SERVICE --> REPO[Repository Layer]
     REPO --> ORM[SQLAlchemy ORM]
@@ -94,6 +94,7 @@ flowchart TD
 The webhook service verifies Stripe signatures, prevents duplicate event processing, and persists successful payment information.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
 sequenceDiagram
     participant S as Stripe
     participant API as FastAPI
@@ -126,7 +127,7 @@ sequenceDiagram
 Pytest is used to validate application behavior, repositories, webhook handlers, and API routes.
 
 ```mermaid
-flowchart TD
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     TEST[Pytest Test Suite]
     TEST --> UNIT[Unit Tests]
     TEST --> REPO[Repository Tests]
@@ -145,7 +146,7 @@ flowchart TD
 GitHub Actions and Jenkins automate testing and build validation.
 
 ```mermaid
-flowchart TD
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     DEV[Developer] --> GIT[Git Commit and Push]
     GIT --> GH[GitHub Repository]
     GH --> GA[GitHub Actions]
@@ -163,7 +164,7 @@ flowchart TD
 Docker Compose runs the FastAPI application and PostgreSQL database in separate containers.
 
 ```mermaid
-flowchart TD
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     CLIENT[API Client] --> HOST[Mac Host]
     HOST --> API_PORT[localhost:8000]
     HOST --> DB_PORT[localhost:5434]
@@ -185,7 +186,7 @@ flowchart TD
 Alembic manages database schema changes using version-controlled migration files.
 
 ```mermaid
-flowchart TD
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     MODELS[SQLAlchemy Models] --> META[Base Metadata]
     META --> ALEMBIC[Alembic Autogenerate]
     EMPTY[(Empty Test Database)] --> ALEMBIC
@@ -197,7 +198,7 @@ flowchart TD
 ### 8. Complete Platform Overview
 
 ```mermaid
-flowchart TB
+%%{init: {"theme":"base","themeVariables":{"background":"#FFFFFF","primaryColor":"#DBEAFE","primaryTextColor":"#1E3A8A","primaryBorderColor":"#2563EB","lineColor":"#64748B","secondaryColor":"#DCFCE7","tertiaryColor":"#F3E8FF","fontFamily":"Arial","actorBkg":"#DBEAFE","actorBorder":"#2563EB","actorTextColor":"#1E3A8A","actorLineColor":"#64748B","signalColor":"#64748B","signalTextColor":"#334155","labelBoxBkgColor":"#FFF4E5","labelBoxBorderColor":"#D97706","labelTextColor":"#7C2D12"}}}%%
     CLIENT[API Client]
     STRIPE[Stripe]
     GH[GitHub Repository]
