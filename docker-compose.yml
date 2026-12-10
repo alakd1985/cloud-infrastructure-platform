@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:15
+    container_name: cloud-platform-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stripe_app
+      POSTGRES_PASSWORD: docker_dev_password
+      POSTGRES_DB: stripe_billing_docker
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stripe_app -d stripe_billing_docker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cloud-platform-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://stripe_app:docker_dev_password@db:5432/stripe_billing_docker
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.src.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  postgres_data:

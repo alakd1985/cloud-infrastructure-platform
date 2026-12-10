@@ -1,5 +1,8 @@
 
-from typing import Any, Callable, Mapping, Optional, Union
+import logging
+
+from collections.abc import Callable, Mapping
+from typing import Any, Optional, Union
 
 import stripe
 
@@ -8,6 +11,8 @@ from app.src.database.repositories.webhook_event_repository import (
     WebhookEventRepository,
 )
 
+
+logger = logging.getLogger(__name__)
 
 WebhookPayload = Union[str, bytes, bytearray]
 EventHandler = Callable[[Any], Any]
@@ -38,7 +43,7 @@ class WebhookService:
 
     @staticmethod
     def _get_field(obj: Any, key: str) -> Any:
-        """Read a field from either a dictionary or Stripe object."""
+        """Read a field from a dictionary or Stripe object."""
 
         if isinstance(obj, Mapping):
             return obj.get(key)
@@ -53,6 +58,7 @@ class WebhookService:
         payload: WebhookPayload,
         sig_header: str,
     ) -> stripe.Event:
+        """Verify the Stripe webhook signature."""
 
         if not isinstance(payload, (str, bytes, bytearray)):
             raise ValueError(
@@ -63,7 +69,9 @@ class WebhookService:
             raise ValueError("Webhook payload cannot be empty")
 
         if not isinstance(sig_header, str) or not sig_header.strip():
-            raise ValueError("Stripe signature header is required")
+            raise ValueError(
+                "Stripe signature header is required"
+            )
 
         if (
             not isinstance(self.webhook_secret, str)
@@ -80,22 +88,33 @@ class WebhookService:
         )
 
     def get_event_id(self, event: Any) -> str:
+        """Extract and validate the Stripe event ID."""
+
         event_id = self._get_field(event, "id")
 
-        if not event_id:
-            raise ValueError("Stripe event ID is missing")
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("Stripe event ID is missing or invalid")
 
         return event_id
 
     def get_event_type(self, event: Any) -> str:
+        """Extract and validate the Stripe event type."""
+
         event_type = self._get_field(event, "type")
 
-        if not event_type:
-            raise ValueError("Stripe event type is missing")
+        if (
+            not isinstance(event_type, str)
+            or not event_type.strip()
+        ):
+            raise ValueError(
+                "Stripe event type is missing or invalid"
+            )
 
         return event_type
 
     def get_event_object(self, event: Any) -> Any:
+        """Extract the object inside Stripe event data."""
+
         data = self._get_field(event, "data")
 
         if data is None:
@@ -115,6 +134,7 @@ class WebhookService:
         event: Any,
         handlers: Mapping[str, EventHandler],
     ) -> Any:
+        """Dispatch an event to its registered handler."""
 
         if not isinstance(handlers, Mapping):
             raise ValueError("Handlers must be a mapping")
@@ -123,6 +143,10 @@ class WebhookService:
         handler = handlers.get(event_type)
 
         if handler is None:
+            logger.info(
+                "No handler registered for Stripe event type: %s",
+                event_type,
+            )
             return None
 
         if not callable(handler):
@@ -141,11 +165,11 @@ class WebhookService:
         """
         Verify, claim, dispatch, and persist a Stripe webhook event.
 
-        Duplicate or currently processing events are skipped.
+        Duplicate and currently processing events are skipped.
         Failed handlers are recorded and their exceptions re-raised.
         """
 
-        # 1. Verify signature before database operations.
+        # 1. Verify the Stripe signature.
         event = self.verify_event(
             payload=payload,
             sig_header=sig_header,
@@ -155,14 +179,23 @@ class WebhookService:
         event_id = self.get_event_id(event)
         event_type = self.get_event_type(event)
 
-        # 3. Atomically claim the event in PostgreSQL.
+        logger.info(
+            "Received Stripe webhook event: id=%s type=%s",
+            event_id,
+            event_type,
+        )
+
+        # 3. Atomically claim the event.
         claimed = self.event_repository.claim_event(
             stripe_event_id=event_id,
             event_type=event_type,
         )
 
         if not claimed:
-            # Already processing or successfully processed.
+            logger.info(
+                "Skipping duplicate or currently processing event: %s",
+                event_id,
+            )
             return None
 
         # 4. Dispatch the event handler.
@@ -173,19 +206,48 @@ class WebhookService:
             )
 
         except Exception as exc:
-            # 5. Persist the failure, then allow Stripe to retry.
-            self.event_repository.mark_failed(
-                stripe_event_id=event_id,
-                error_message=str(exc),
+            logger.exception(
+                "Stripe webhook handler failed: event_id=%s",
+                event_id,
             )
+
+            # Preserve the original handler exception even if
+            # the database failure update also encounters an error.
+            try:
+                marked_failed = self.event_repository.mark_failed(
+                    stripe_event_id=event_id,
+                    error_message=str(exc),
+                )
+
+                if not marked_failed:
+                    logger.error(
+                        "Could not mark webhook event as failed: %s",
+                        event_id,
+                    )
+
+            except Exception:
+                logger.exception(
+                    "Failed to persist webhook failure: event_id=%s",
+                    event_id,
+                )
+
             raise
 
-        # 6. Persist successful processing.
+        # 5. Persist successful processing.
         updated = self.event_repository.mark_processed(event_id)
 
         if not updated:
+            logger.error(
+                "Could not mark Stripe event as processed: %s",
+                event_id,
+            )
             raise RuntimeError(
                 f"Could not mark Stripe event {event_id} as processed"
             )
+
+        logger.info(
+            "Successfully processed Stripe webhook event: %s",
+            event_id,
+        )
 
         return result

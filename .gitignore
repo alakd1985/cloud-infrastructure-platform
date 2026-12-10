@@ -47,3 +47,6 @@ pytest-warning.log
 
 # Jenkins local build environment
 .jenkins-venv/
+
+# Python Practice
+python_practice/

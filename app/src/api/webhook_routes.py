@@ -1,19 +1,21 @@
-
 import stripe
 
 from fastapi import APIRouter, Header, HTTPException, Request
 
-from app.src.stripe_services.webhooks.webhook_service import (
-    WebhookService,
-)
+from app.src.stripe_services.webhooks.webhook_service import WebhookService
+from app.src.stripe_services.webhooks.handlers import PaymentSucceededHandler
 
 
 router = APIRouter()
 
 webhook_service = WebhookService()
 
-# Register actual event handlers here as we implement them.
-WEBHOOK_HANDLERS = {}
+# Register Stripe event handlers.
+payment_succeeded_handler = PaymentSucceededHandler()
+
+WEBHOOK_HANDLERS = {
+    "payment_intent.succeeded": payment_succeeded_handler,
+}
 
 
 @router.post("/webhook")

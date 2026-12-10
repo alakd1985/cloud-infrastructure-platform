@@ -1,0 +1,19 @@
+.git
+.env
+.env.*
+!.env.example
+.venv
+venv
+.jenkins-venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+htmlcov
+coverage.xml
+junit.xml
+.DS_Store
+.idea
+.vscode
+# Personal Python practice exercises
+python_practice/

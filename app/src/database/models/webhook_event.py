@@ -8,6 +8,8 @@ from app.src.database.database import Base
 
 
 class WebhookEvent(Base):
+    """Stores Stripe webhook event processing state."""
+
     __tablename__ = "webhook_events"
 
     id: Mapped[int] = mapped_column(
@@ -37,6 +39,11 @@ class WebhookEvent(Base):
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
+    )
+
+    processing_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     processed_at: Mapped[datetime | None] = mapped_column(
