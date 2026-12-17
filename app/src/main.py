@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.src.api.webhook_routes import router as webhook_router
+from app.src.database.repositories.item_repository import ItemRepository
 
 
 class Item(BaseModel):
@@ -16,11 +17,10 @@ app = FastAPI(
     version="1.0.0",
 )
 
-items = []
-next_item_id = 1
+# Connect the API to PostgreSQL through the repository.
+item_repository = ItemRepository()
 
-
-# Register webhook routes.
+# Register Stripe webhook routes.
 app.include_router(webhook_router)
 
 
@@ -38,61 +38,68 @@ def root():
     }
 
 
-@app.post("/items", status_code=201)
-def create_item(item: Item):
-    global next_item_id
-
-    new_item = {
-        "id": next_item_id,
+def serialize_item(item):
+    """Convert a database item into an API response."""
+    return {
+        "id": item.id,
         "name": item.name,
         "description": item.description,
     }
 
-    items.append(new_item)
-    next_item_id += 1
 
-    return new_item
+@app.post("/items", status_code=201)
+def create_item(item: Item):
+    new_item = item_repository.create(
+        name=item.name,
+        description=item.description,
+    )
+    return serialize_item(new_item)
 
 
 @app.get("/items")
 def get_items():
-    return items
+    items = item_repository.get_all()
+    return [serialize_item(item) for item in items]
 
 
 @app.get("/items/{item_id}")
 def get_item(item_id: int):
-    for item in items:
-        if item["id"] == item_id:
-            return item
+    item = item_repository.get_by_id(item_id)
 
-    raise HTTPException(
-        status_code=404,
-        detail="Item not found",
-    )
+    if item is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found",
+        )
+
+    return serialize_item(item)
 
 
 @app.delete("/items/{item_id}")
 def delete_item(item_id: int):
-    for item in items:
-        if item["id"] == item_id:
-            items.remove(item)
-            return {"message": "Item deleted successfully"}
+    deleted = item_repository.delete(item_id)
 
-    raise HTTPException(
-        status_code=404,
-        detail="Item not found",
-    )
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found",
+        )
+
+    return {"message": "Item deleted successfully"}
 
 
 @app.put("/items/{item_id}")
 def update_item(item_id: int, updated_item: Item):
-    for item in items:
-        if item["id"] == item_id:
-            item["name"] = updated_item.name
-            item["description"] = updated_item.description
-            return item
-
-    raise HTTPException(
-        status_code=404,
-        detail="Item not found",
+    item = item_repository.update(
+        item_id=item_id,
+        name=updated_item.name,
+        description=updated_item.description,
     )
+
+    if item is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found",
+        )
+
+    return serialize_item(item)
